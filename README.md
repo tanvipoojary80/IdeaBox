@@ -1,132 +1,248 @@
-# 💡 IdeaBox — MERN Stack Project
+
+# 💡 IdeaBox — AI-Powered Idea Management System
 
 ## Project Description
 
 IdeaBox is a full-stack web application that allows users to capture, organize, search and manage their ideas through an interactive dashboard.
 
-It is developed using the MERN stack with REST API integration and persistent database storage.
+The application is developed using the MERN stack with REST API integration, persistent database storage and Generative AI capabilities.
+
+The AI Idea Assistant uses the Google Gemini API to transform simple ideas into structured project descriptions, suggested features, recommended technology stacks and implementation plans.
 
 ## Technologies Used
 
-- MongoDB Atlas — Database
-- Mongoose — Database modeling
-- Express.js — Backend framework
-- React.js — Frontend
-- Node.js — Server runtime
-- Vite — Frontend development tool
-- CSS — User interface styling
-- Google Gemini API (`@google/genai`) — Generative AI integration
+| Technology | Purpose |
+|------------|---------|
+| React.js | Frontend development |
+| Node.js | Server runtime |
+| Express.js | Backend framework |
+| MongoDB Atlas | Database |
+| Mongoose | Database modeling |
+| Vite | Frontend development tool |
+| CSS | User interface styling |
+| Google Gemini API | Generative AI integration |
+| Git and GitHub | Version control |
 
 ## Features
 
-1. Add new ideas
-2. View saved ideas
-3. Edit idea title and category
-4. Mark ideas as completed
-5. Delete ideas
-6. Search ideas by title or category
-7. Dashboard showing total, new and completed ideas
-8. AI Idea Assistant (generates an improved description, 5 suggested features, recommended tech stack, and 5 implementation steps using Gemini)
-9. Input validation and error handling
+- Add new ideas with titles and categories.
+- View saved ideas.
+- Edit existing ideas.
+- Mark ideas as completed.
+- Delete unwanted ideas.
+- Search ideas by title or category.
+- Dynamic dashboard displaying total, new and completed ideas.
+- AI-powered idea generation and enhancement.
+- Input validation and error handling.
+- Persistent database storage.
 
-## Application Screenshot
+## AI Idea Assistant
 
-### Idea Management Dashboard
+The AI Idea Assistant helps users develop their initial ideas into structured project plans using the Google Gemini API.
 
-![IdeaBox Dashboard](docs/IdeaBox-screenshot.png)
+For each idea, the assistant generates:
+
+- An improved project description.
+- Five suggested project features.
+- A recommended technology stack.
+- Five implementation steps.
+
+Users can also regenerate the AI response to explore alternative suggestions.
+
+## Application Screenshots
+
+### 1. IdeaBox Dashboard
+
+![IdeaBox Dashboard](docs/dashboard.png)
+
+### 2. Idea Management
+
+![Idea Management](docs/idea-management.png)
+
+### 3. AI Idea Assistant
+
+![AI Idea Assistant](docs/ai-assistant.png)
+
+### 4. AI-Generated Technology Stack and Implementation Plan
+
+![AI Implementation Plan](docs/ai-implementation.png)
+
+## System Architecture
+
+```text
+User
+  |
+React Frontend
+  |
+Express.js REST API
+  |
+Node.js Backend
+  |
+  |----------------------|
+  |                      |
+MongoDB Atlas       Google Gemini API
+```
+
+The React frontend communicates with the Express backend through REST APIs. MongoDB Atlas stores the user ideas, while the Gemini API generates structured AI recommendations.
 
 ## Project Structure
 
-    IdeaBox/
-    ├── backend/
-    │   ├── models/
-    │   │   └── Idea.js
-    │   ├── .env.example
-    │   ├── server.js
-    │   └── package.json
-    ├── frontend/
-    │   ├── src/
-    │   │   ├── App.jsx
-    │   │   ├── App.css
-    │   │   └── index.css
-    │   └── package.json
-    ├── docs/
-    │   └── IdeaBox-screenshot.png
-    ├── .gitignore
-    └── README.md
+```text
+IdeaBox/
+├── backend/
+│   ├── models/
+│   │   └── Idea.js
+│   ├── .env.example
+│   ├── .gitignore
+│   ├── server.js
+│   ├── package.json
+│   └── package-lock.json
+├── frontend/
+│   ├── public/
+│   ├── src/
+│   │   ├── assets/
+│   │   ├── App.jsx
+│   │   ├── App.css
+│   │   ├── index.css
+│   │   └── main.jsx
+│   ├── package.json
+│   └── vite.config.js
+├── docs/
+│   ├── dashboard.png
+│   ├── idea-management.png
+│   ├── ai-assistant.png
+│   └── ai-implementation.png
+├── .gitignore
+└── README.md
+```
 
-## Environment Configuration
+## Prerequisites
 
-Create a `backend/.env` file (you can copy `backend/.env.example`) with:
+Before running the application, ensure that you have:
 
-    MONGO_URI=your_mongodb_atlas_connection_string
-    GEMINI_API_KEY=your_gemini_api_key
+- Node.js and npm
+- MongoDB Atlas account
+- Google Gemini API key
+- Git
 
-Optional: you can also set `GEMINI_MODEL=gemini-3.1-flash-lite` (otherwise the backend defaults to `gemini-3.1-flash-lite` with automatic Flash model fallback).
+## Installation and Setup
 
-Never upload the actual `.env` file to GitHub. Both `.gitignore` and `backend/.gitignore` exclude `.env` from version control.
+### 1. Clone the Repository
 
-### How to Obtain and Configure a Gemini API Key
+```bash
+git clone https://github.com/tanvipoojary80/IdeaBox.git
+cd IdeaBox
+```
 
-1. Open [Google AI Studio](https://aistudio.google.com/) and sign in with your Google account.
-2. Click **Get API key** (or **Create API key**), choose or create a Google Cloud project, and copy the generated key.
-3. Open `backend/.env` and paste your key as the value of `GEMINI_API_KEY`:
+### 2. Environment Configuration
 
-       GEMINI_API_KEY=your_actual_api_key_here
+Create a `.env` file inside the `backend` folder.
 
-4. Save `backend/.env` and restart the backend server (`node server.js`) so it loads the updated environment variable.
-5. Keep your key private on the server side only — never put `GEMINI_API_KEY` inside the React frontend.
+You can use the provided `.env.example` file as a reference.
 
-## How to Run
+```env
+MONGO_URI=your_mongodb_atlas_connection_string
+GEMINI_API_KEY=your_gemini_api_key
+```
 
-### Backend
+The Gemini model can optionally be configured using the `GEMINI_MODEL` environment variable. Use a model supported by your API key.
+
+Never upload the actual `.env` file to GitHub.
+
+### 3. Obtain a Gemini API Key
+
+1. Visit [Google AI Studio](https://aistudio.google.com/).
+2. Sign in using your Google account.
+3. Create a Gemini API key.
+4. Copy the generated API key.
+5. Add it to the `backend/.env` file.
+6. Restart the backend server.
+
+Keep the API key private and never expose it in the React frontend.
+
+### 4. Start the Backend
 
 Open a terminal from the project root:
 
-    cd backend
-    npm install
-    node server.js
+```bash
+cd backend
+npm install
+node server.js
+```
 
 The backend runs at:
+
 http://localhost:5000
 
-### Frontend
+### 5. Start the Frontend
 
 Open another terminal from the project root:
 
-    cd frontend
-    npm install
-    npm run dev
+```bash
+cd frontend
+npm install
+npm run dev
+```
 
 Open the URL displayed in the terminal, typically:
+
 http://localhost:5173
 
 ## REST API Endpoints
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| POST | /api/ideas | Create an idea |
+| POST | /api/ideas | Create a new idea |
 | GET | /api/ideas | Retrieve all ideas |
-| PUT | /api/ideas/:id | Update idea or status |
+| PUT | /api/ideas/:id | Update an idea or its status |
 | DELETE | /api/ideas/:id | Delete an idea |
-| POST | /api/ideas/generate | Generate AI description, 5 features, tech stack, and 5 implementation steps for an idea |
+| POST | /api/ideas/generate | Generate AI-powered project recommendations |
+
+## How the AI Feature Works
+
+1. The user creates an idea with a title and category.
+2. The user clicks the AI Assistant button.
+3. The frontend sends the idea details to the backend.
+4. The backend communicates with the Google Gemini API using the `@google/genai` SDK.
+5. Gemini generates structured project recommendations.
+6. The backend returns the generated response to the frontend.
+7. The AI-generated content is displayed in an interactive modal.
+
+## Security and Error Handling
+
+- Database credentials are stored in environment variables.
+- The Gemini API key is managed on the backend.
+- Sensitive `.env` files are excluded from Git version control.
+- Input validation is implemented.
+- Loading states are displayed during AI generation.
+- Error messages are displayed when API requests fail.
 
 ## Project Outcomes
 
-- Implemented five REST API endpoints including Gemini AI generation.
-- Integrated React, Express.js, MongoDB, and the official `@google/genai` SDK.
+- Implemented five REST API endpoints, including AI generation.
+- Integrated React, Express.js, Node.js and MongoDB Atlas.
+- Integrated Google Gemini API for Generative AI capabilities.
 - Developed three dynamic dashboard counters.
-- Implemented search by title and category.
-- Added an AI Idea Assistant modal with loading state, structured sections, and error handling.
+- Implemented four core CRUD operations.
+- Developed search functionality using title and category.
+- Generated four structured AI recommendation sections.
 - Implemented persistent database storage.
-- Protected database and API credentials using server-side environment variables.
+- Added environment-based credential management.
 
 ## Future Enhancements
 
-- User authentication
-- Priority-based idea management
-- Saving AI-generated plans directly to ideas
-- Cloud deployment
+- User authentication and authorization.
+- Priority-based idea management.
+- Saving AI-generated plans to the database.
+- Exporting project plans as PDF documents.
+- Cloud deployment.
+- Improved mobile responsiveness.
+
+## Conclusion
+
+IdeaBox demonstrates the integration of full-stack web development and Generative AI to solve a practical idea management problem.
+
+The project combines CRUD operations, REST APIs, database connectivity and AI-powered recommendations within a single application.
 
 ## Author
 
@@ -134,4 +250,4 @@ http://localhost:5173
 
 MCA — NMAM Institute of Technology
 
-GitHub: https://github.com/tanvipoojary80
+GitHub: [tanvipoojary80](https://github.com/tanvipoojary80)
