@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import "./App.css";
 
 function App() {
@@ -13,6 +13,12 @@ function App() {
   const [editTitle, setEditTitle] = useState("");
   const [editCategory, setEditCategory] = useState("");
   const [savingEdit, setSavingEdit] = useState(false);
+
+  const [aiIdea, setAiIdea] = useState(null);
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiResult, setAiResult] = useState(null);
+  const [aiError, setAiError] = useState("");
+  const aiAbortControllerRef = useRef(null);
 
  
   const getIdeas = async () => {
@@ -34,8 +40,53 @@ function App() {
 
  
   useEffect(() => {
-    getIdeas();
+    let ignore = false;
+
+    const loadInitialIdeas = async () => {
+      try {
+        const response = await fetch("http://localhost:5000/api/ideas");
+
+        if (!response.ok) {
+          throw new Error("Failed to load ideas");
+        }
+
+        const data = await response.json();
+        if (!ignore) {
+          setIdeas(data);
+        }
+      } catch (error) {
+        console.error("Error getting ideas:", error);
+      }
+    };
+
+    loadInitialIdeas();
+
+    return () => {
+      ignore = true;
+    };
   }, []);
+
+  useEffect(() => {
+    if (!aiIdea) {
+      return;
+    }
+
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") {
+        if (aiAbortControllerRef.current) {
+          aiAbortControllerRef.current.abort();
+          aiAbortControllerRef.current = null;
+        }
+        setAiLoading(false);
+        setAiIdea(null);
+        setAiResult(null);
+        setAiError("");
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [aiIdea]);
 
  
   const addIdea = async () => {
@@ -185,6 +236,93 @@ function App() {
     }
   };
 
+  const closeAiModal = () => {
+    if (aiAbortControllerRef.current) {
+      aiAbortControllerRef.current.abort();
+      aiAbortControllerRef.current = null;
+    }
+
+    setAiLoading(false);
+    setAiIdea(null);
+    setAiResult(null);
+    setAiError("");
+  };
+
+  const generateIdeaInsights = async (idea) => {
+    if (aiLoading) {
+      return;
+    }
+
+    if (aiAbortControllerRef.current) {
+      aiAbortControllerRef.current.abort();
+    }
+
+    const controller = new AbortController();
+    aiAbortControllerRef.current = controller;
+
+    setAiIdea(idea);
+    setAiResult(null);
+    setAiError("");
+    setAiLoading(true);
+
+    try {
+      const response = await fetch(
+        "http://localhost:5000/api/ideas/generate",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            title: idea.title,
+            category: idea.category,
+          }),
+          signal: controller.signal,
+        }
+      );
+
+      let data = null;
+      try {
+        data = await response.json();
+      } catch {
+        data = null;
+      }
+
+      if (!response.ok) {
+        throw new Error(
+          data?.error || "Failed to generate AI suggestions. Please try again."
+        );
+      }
+
+      if (
+        !data ||
+        typeof data.improvedDescription !== "string" ||
+        !Array.isArray(data.suggestedFeatures) ||
+        !Array.isArray(data.techStack) ||
+        !Array.isArray(data.implementationSteps)
+      ) {
+        throw new Error("Received an invalid response format from the server.");
+      }
+
+      setAiResult(data);
+    } catch (error) {
+      if (error.name === "AbortError") {
+        return;
+      }
+
+      console.error("Error generating AI suggestions:", error);
+      setAiError(
+        error.message ||
+          "Could not connect to the AI Assistant service. Please make sure the backend is running."
+      );
+    } finally {
+      if (aiAbortControllerRef.current === controller) {
+        aiAbortControllerRef.current = null;
+        setAiLoading(false);
+      }
+    }
+  };
+
  
   const filteredIdeas = ideas.filter((idea) => {
     const searchText = search.toLowerCase().trim();
@@ -295,6 +433,16 @@ function App() {
 
               <div className="buttons">
                 <button
+                  className="ai-btn"
+                  onClick={() => generateIdeaInsights(idea)}
+                  disabled={aiLoading}
+                >
+                  {aiLoading && aiIdea?._id === idea._id
+                    ? "Generating..."
+                    : "AI Assistant"}
+                </button>
+
+                <button
                   className="edit-btn"
                   onClick={() => editIdea(idea)}
                 >
@@ -380,6 +528,112 @@ function App() {
                 {savingEdit
                   ? "Saving..."
                   : "Save Changes"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {aiIdea && (
+        <div
+          className="ai-overlay"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              closeAiModal();
+            }
+          }}
+        >
+          <div
+            className="ai-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="ai-heading"
+          >
+            <div className="ai-modal-header">
+              <div>
+                <h2 id="ai-heading">AI Idea Assistant</h2>
+                <p className="ai-idea-meta">
+                  <strong>{aiIdea.title}</strong> · {aiIdea.category}
+                </p>
+              </div>
+
+              <button
+                type="button"
+                className="ai-close-icon"
+                onClick={closeAiModal}
+                aria-label="Close AI Assistant"
+              >
+                ×
+              </button>
+            </div>
+
+            {aiLoading && (
+              <div className="ai-loading" role="status" aria-live="polite">
+                <div className="ai-spinner" aria-hidden="true" />
+                <p>Generating description, features, tech stack, and steps...</p>
+              </div>
+            )}
+
+            {!aiLoading && aiError && (
+              <div className="ai-error" role="alert">
+                <p>{aiError}</p>
+              </div>
+            )}
+
+            {!aiLoading && aiResult && (
+              <div className="ai-sections">
+                <div className="ai-section">
+                  <h3>Improved Description</h3>
+                  <p>{aiResult.improvedDescription}</p>
+                </div>
+
+                <div className="ai-section">
+                  <h3>Suggested Features</h3>
+                  <ul className="ai-list">
+                    {aiResult.suggestedFeatures.map((feature, index) => (
+                      <li key={index}>{feature}</li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div className="ai-section">
+                  <h3>Recommended Tech Stack</h3>
+                  <ul className="ai-list">
+                    {aiResult.techStack.map((tech, index) => (
+                      <li key={index}>{tech}</li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div className="ai-section">
+                  <h3>Implementation Steps</h3>
+                  <ol className="ai-steps">
+                    {aiResult.implementationSteps.map((step, index) => (
+                      <li key={index}>{step}</li>
+                    ))}
+                  </ol>
+                </div>
+              </div>
+            )}
+
+            <div className="ai-actions">
+              {!aiLoading && (aiError || aiResult) && (
+                <button
+                  type="button"
+                  className="save-btn"
+                  onClick={() => generateIdeaInsights(aiIdea)}
+                  disabled={aiLoading}
+                >
+                  Regenerate
+                </button>
+              )}
+
+              <button
+                type="button"
+                className="cancel-btn"
+                onClick={closeAiModal}
+              >
+                Close
               </button>
             </div>
           </div>
